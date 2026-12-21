@@ -1,0 +1,17 @@
+{
+"items":{
+"mxgt17q1vvxu0":{"by":"Stefano","date":"2026-12-14","kind":"app","text":"Pediatra - porta papà","time":"16:15","ts":1796861651545},
+"mxgtxjvfwbkln":{"by":"Stefano","date":"2026-12-13","kind":"app","text":"Battesimo J","time":"11:00","ts":1796863160283},
+"mxhvj6excimfs":{"by":"Stefano","date":"2026-12-23","kind":"nota","text":"Papà pasda a prendere da mamma","time":"","ts":1796926315065},
+"mxhvjq2lok9p0":{"by":"Stefano","date":"2026-12-26","kind":"nota","text":"Papà passa a prendere da mamma","time":"","ts":1796926340541}
+},
+"weeks":{"2026-W49":{"by":"Stefano","type":"A"},"2026-W50":{"by":"Stefano","type":"A"},"2026-W51":{"by":"Stefano","type":"A"}},
+"days":{
+"2026-12-03":{"by":"Stefano","who":"mamma"},"2026-12-14":{"by":"Stefano","who":"papa"},"2026-12-15":{"by":"Stefano","who":"mamma"},
+"2026-12-21":{"by":"Stefano","who":"mamma"},"2026-12-22":{"by":"Stefano","who":"mamma"},"2026-12-23":{"by":"Stefano","who":"papa"},
+"2026-12-24":{"by":"Stefano","who":"papa"},"2026-12-25":{"by":"Stefano","who":"mamma"},"2026-12-26":{"by":"Stefano","who":"papa"},
+"2026-12-27":{"by":"Stefano","who":"mamma"},"2026-12-28":{"by":"Stefano","who":"mamma"},"2026-12-29":{"by":"Stefano","who":"papa"},
+"2026-12-30":{"by":"Stefano","who":"mamma"},"2026-12-31":{"by":"Stefano","who":"papa"}},
+"nights":{"2026-12-14":{"by":"Stefano","who":"papa"},"2026-12-23":{"by":"Stefano","who":"papa"},"2026-12-26":{"by":"Stefano","who":"papa"},"2026-12-29":{"by":"Stefano","who":"papa"},"2026-12-31":{"by":"Stefano","who":"papa"}},
+"sportoff":{"2026-12-14":{"by":"Stefano"}}
+}
