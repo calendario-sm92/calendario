@@ -122,6 +122,7 @@ body:not(.tools) .tools-only{display:none}
 .ev{background:var(--papbg);border-left:4px solid var(--pap);border-radius:8px;padding:8px 10px;margin-bottom:6px;font-size:.93rem}
 .ev.soft{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--line)}
 .ev.off{text-decoration:line-through;opacity:.55}
+.sporttg button:disabled{opacity:1}
 .ev.spo{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .ev.offb span{filter:blur(2px);opacity:.6}
 .xs{border:none;background:none;color:var(--mut);font-size:1.1rem;padding:0 4px}
@@ -180,11 +181,11 @@ var BYTYPE={
   C:{6:"papà prende Jacopo dalla mamma alle 09:30 circa",0:"papà riaccompagna dalla mamma alle 21:30"}
 };
 var NAMES=["Stefano","Agnese"];
-var SPORT={
-  1:{icon:"🥋",label:"Judo",time:"17:00"},
-  3:{icon:"🏊",label:"Piscina",time:"17:15"},
-  5:{icon:"🥋",label:"Judo",time:"17:00"}
+var SPORTS={
+  judo:{icon:"🥋",label:"Judo",time:"17:00",days:[1,5]},
+  pool:{icon:"🏊",label:"Piscina",time:"17:15",days:[3]}
 };
+var SKEYS=["judo","pool"];
 
 var FESTE=["01-01","01-06","04-25","05-01","06-02","08-15","11-01","12-08","12-25","12-26"];
 function pasqua(y){
@@ -199,13 +200,17 @@ function isHoliday(y,m,d){
   var p=pasqua(y),pm=new Date(Date.UTC(y,p[0],p[1]+1));
   return pm.getUTCMonth()===m&&pm.getUTCDate()===d;
 }
-function sportBase(y,m,d){
-  var sp=SPORT[dow(y,m,d)];
-  return sp&&!isHoliday(y,m,d)?sp:null;
+function sportAuto(k,y,m,d){
+  return SPORTS[k].days.indexOf(dow(y,m,d))>=0&&!isHoliday(y,m,d);
 }
-function sportFor(y,m,d){
-  var sp=sportBase(y,m,d);
-  return sp&&!state.sportoff[ds(y,m,d)]?sp:null;
+function sportOn(k,y,m,d){
+  var s=ds(y,m,d),ov=state.sportday[s];
+  if(ov&&typeof ov[k]==="boolean")return ov[k];
+  if(state.sportoff[s])return false;
+  return sportAuto(k,y,m,d);
+}
+function sportIcons(y,m,d){
+  return SKEYS.filter(function(k){return sportOn(k,y,m,d)}).map(function(k){return SPORTS[k].icon}).join("");
 }
 function $(id){return document.getElementById(id)}
 function h(tag,attrs){
@@ -244,7 +249,7 @@ function custody(y,m,d){
 }
 
 var now=new Date();
-var state={y:now.getFullYear(),m:now.getMonth(),items:[],weeks:{},days:{},nights:{},sportoff:{},ro:false,sel:null,me:null,db:null,loaded:false};
+var state={y:now.getFullYear(),m:now.getMonth(),items:[],weeks:{},days:{},nights:{},sportoff:{},sportday:{},ro:false,sel:null,me:null,db:null,loaded:false};
 try{state.me=localStorage.getItem("cj_me")}catch(e){}
 if(NAMES.indexOf(state.me)<0)state.me=null;
 
@@ -281,7 +286,7 @@ function render(){
         var b=h("button",{class:cls,onclick:function(){if(lpDone){lpDone=false;return}openDay(s)},"aria-label":"Giorno "+s},
           h("div",{class:"top"},h("span",{class:"n"},String(dd)),
             h("span",{class:"ic","aria-hidden":"true"},cu.night==="papa"?"🌙":"")),
-          h("div",{class:"bot"},h("span",{class:"ic","aria-hidden":"true"},(sportFor(yy,mm,dd)||{}).icon||""),
+          h("div",{class:"bot"},h("span",{class:"ic","aria-hidden":"true"},sportIcons(yy,mm,dd)),
             h("span",{class:"ic","aria-hidden":"true"},list.some(function(it){return it.kind==="app"})?"🔔":""),
             h("span",{class:"ic","aria-hidden":"true"},list.some(function(it){return it.kind!=="app"})?"❗":"")));
         hold(b,s);g.append(b);
@@ -341,13 +346,21 @@ function showBubble(b,s){
 }
 document.addEventListener("pointerdown",function(e){if(bubble&&!bubble.contains(e.target))hideBubble()});
 window.addEventListener("scroll",hideBubble,{passive:true});
-function setSportOff(s,flag){if(state.ro)return;
-  if(flag)state.sportoff[s]=true;else delete state.sportoff[s];
+function setSport(s,key,val){if(state.ro)return;
+  var y=+s.slice(0,4),m=+s.slice(5,7)-1,d=+s.slice(8,10);
+  var cur={},auto=true;
+  SKEYS.forEach(function(k){cur[k]=sportOn(k,y,m,d)});
+  cur[key]=val;
+  SKEYS.forEach(function(k){if(cur[k]!==sportAuto(k,y,m,d))auto=false});
+  var hadLegacy=!!state.sportoff[s];
+  delete state.sportoff[s];
+  if(auto)delete state.sportday[s];else state.sportday[s]={judo:cur.judo,pool:cur.pool,by:state.me||""};
   render();renderSheetDyn();
   if(state.db){
-    var ref=state.db.doc("sportoff/"+s);
-    var p=flag?ref.set({by:state.me||""}):ref.delete();
-    Promise.resolve(p).catch(function(){setStatus("Non sono riuscito a salvare. Riprova.",true)});
+    var ref=state.db.doc("sportday/"+s);
+    var ps=[auto?ref.delete():ref.set({judo:cur.judo,pool:cur.pool,by:state.me||""})];
+    if(hadLegacy)ps.push(state.db.doc("sportoff/"+s).delete());
+    Promise.all(ps.map(function(p){return Promise.resolve(p)})).catch(function(){setStatus("Non sono riuscito a salvare. Riprova.",true)});
   }
 }
 function setNight(s,who){if(state.ro)return;
@@ -421,12 +434,15 @@ function renderSheetDyn(){
     nov.append(h("button",{class:cu.nm===o[0]?"on":"",onclick:function(){setNight(s,o[0])}},o[1]));
   });
   var fx=$("fix");fx.textContent="";
-  var sp=sportBase(y,m,d),off=!!state.sportoff[s];
-  if(sp)fx.append(h("div",{class:"ev soft spo"+(off?" offb":"")},
-    h("span",null,sp.icon+" "+sp.label+" · ore "+sp.time),
-    h("button",{class:"xs only-edit","aria-label":off?"Ripristina impegno":"Rimuovi impegno",onclick:function(){setSportOff(s,!off)}},"✕")));
-  else if(SPORT[dow(y,m,d)]&&isHoliday(y,m,d))fx.append(h("div",{class:"empty"},"Giorno festivo: nessun impegno sportivo."));
-  else fx.append(h("div",{class:"empty"},"Nessun impegno sportivo."));
+  var tg=h("div",{class:"types sporttg"});
+  SKEYS.forEach(function(k){
+    var on=sportOn(k,y,m,d),b=h("button",{class:on?"on":"","aria-pressed":on?"true":"false",
+      onclick:function(){setSport(s,k,!on)}},SPORTS[k].icon+" "+SPORTS[k].label+" · "+SPORTS[k].time);
+    if(state.ro)b.disabled=true;
+    tg.append(b);
+  });
+  fx.append(tg);
+  if(isHoliday(y,m,d))fx.append(h("div",{class:"empty",style:"margin-top:6px"},"Giorno festivo: nessun impegno automatico."));
   var l=$("lst");l.textContent="";
   var list=state.items.filter(function(i){return i.date===s}).sort(function(a,b){
     return (a.time||"99").localeCompare(b.time||"99")||(a.ts||0)-(b.ts||0)});
@@ -498,13 +514,13 @@ function buildMsg(y,m){
   });
   var jd=[],pd=[];
   for(var d2=1;d2<=dim(y,m);d2++){
-    var s2=sportFor(y,m,d2);if(!s2)continue;
-    (s2.label==="Judo"?jd:pd).push(AB[dow(y,m,d2)]+" "+d2);
+    if(sportOn("judo",y,m,d2))jd.push(AB[dow(y,m,d2)]+" "+d2);
+    if(sportOn("pool",y,m,d2))pd.push(AB[dow(y,m,d2)]+" "+d2);
   }
   if(jd.length||pd.length){
     out.push("🥋 *IMPEGNI SPORTIVI*");
-    if(jd.length)out.push("• Judo ore "+SPORT[1].time+" – "+jd.join(", "));
-    if(pd.length)out.push("• Piscina ore "+SPORT[3].time+" – "+pd.join(", "));
+    if(jd.length)out.push("• Judo ore "+SPORTS.judo.time+" – "+jd.join(", "));
+    if(pd.length)out.push("• Piscina ore "+SPORTS.pool.time+" – "+pd.join(", "));
     out.push("");
   }
   out.push("Tutti gli altri giorni Jacopo è con la mamma. 🙂");
@@ -549,7 +565,8 @@ function connect(){
     nights:function(snap){var nn={};snap.docs.forEach(function(d){var v=d.data().who;if(v==="papa"||v==="mamma")nn[d.id]=v});state.nights=nn}
   };
   apply.sportoff=function(snap){var so={};snap.docs.forEach(function(d){so[d.id]=true});state.sportoff=so};
-  var names=["items","weeks","days","nights","sportoff"],got={};
+  apply.sportday=function(snap){var sd={};snap.docs.forEach(function(d){var x=d.data();sd[d.id]={judo:x.judo,pool:x.pool}});state.sportday=sd};
+  var names=["items","weeks","days","nights","sportoff","sportday"],got={};
   function done(k,snap){
     try{apply[k](snap)}catch(e){fail(k,e);return}
     got[k]=true;
