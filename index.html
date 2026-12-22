@@ -106,6 +106,24 @@ body:not(.tools) .tools-only{display:none}
   <div class="wl"><b>C</b><span>weekend con papà</span></div></div>
 </main>
 
+<canvas id="snow" aria-hidden="true"></canvas>
+<div id="train" aria-hidden="true"><div class="trk"></div><div class="tr"><span class="lo">🚃🚃</span><span class="wg r">Felice Anno Nuovo</span><span class="lo">🚃🚃</span><span class="wg g">Buon Natale</span><span class="lo">🚂</span></div></div>
+<style>
+#snow{display:none;position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
+.xmas #snow{display:block}
+#train{display:none;position:fixed;left:0;right:0;bottom:0;height:46px;pointer-events:none;z-index:4;overflow:hidden;background:var(--bg)}
+.xmas #train{display:block}
+#train .trk{position:absolute;left:0;right:0;bottom:8px;height:3px;border-top:2px solid var(--mut);opacity:.55;background:repeating-linear-gradient(90deg,var(--mut) 0 2px,transparent 2px 10px) bottom/100% 3px no-repeat}
+#train .tr{position:absolute;left:0;bottom:11px;display:flex;align-items:flex-end;white-space:nowrap;animation:trn 28s linear infinite}
+#train .lo{display:inline-block;transform:scaleX(-1);font-size:1.7rem;line-height:1;margin-bottom:-3px}
+#train .wg{position:relative;display:inline-block;margin-right:5px;padding:3px 10px 4px;border-radius:5px;color:#fff;font:700 .72rem/1.2 system-ui,-apple-system,sans-serif}
+#train .wg.r{background:#c0392b}
+#train .wg.g{background:#2e8b57}
+#train .wg::before,#train .wg::after{content:"";position:absolute;bottom:-4px;width:7px;height:7px;border-radius:50%;background:#333;border:1px solid #888}
+#train .wg::before{left:9px}
+#train .wg::after{right:9px}
+@keyframes trn{0%{transform:translateX(-110%)}70%,100%{transform:translateX(100vw)}}
+</style>
 <div id="veil" hidden>
 <style>
 #veil{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:10;display:flex;align-items:flex-end;justify-content:center}
@@ -539,6 +557,37 @@ function openMsg(){
   }},"Copia");
   sh.append(ta,btn);showSheet();
 }
+
+/* ---------- atmosfera natalizia (1 dic – 6 gen) ---------- */
+(function(){
+  var t=new Date(),mo=t.getMonth(),dd=t.getDate();
+  if(!(mo===11||(mo===0&&dd<=6)))return;
+  document.body.classList.add("xmas");
+  if(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  var cv=$("snow"),cx=cv.getContext("2d"),W=0,H=0,fl=[],dark=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches;
+  function size(){
+    var r=Math.min(window.devicePixelRatio||1,2);W=window.innerWidth;H=window.innerHeight;
+    cv.width=W*r;cv.height=H*r;cx.setTransform(r,0,0,r,0,0);
+    var n=Math.min(45,Math.max(18,Math.round(W/9)));
+    while(fl.length<n)fl.push({x:Math.random()*W,y:Math.random()*H,r:1+Math.random()*2.2,v:.3+Math.random()*.7,ph:Math.random()*6.28,s:.3+Math.random()*.6});
+    fl.length=n;
+  }
+  size();window.addEventListener("resize",size);
+  function tick(){
+    if(!document.hidden){
+      cx.clearRect(0,0,W,H);
+      fl.forEach(function(f){
+        f.y+=f.v;f.ph+=.012;f.x+=Math.sin(f.ph)*f.s;
+        if(f.y>H+4){f.y=-4;f.x=Math.random()*W}
+        cx.beginPath();cx.arc(f.x,f.y,f.r,0,6.283);
+        cx.fillStyle=dark?"rgba(255,255,255,"+(.35+f.r*.12)+")":"rgba(105,150,210,"+(.3+f.r*.12)+")";
+        cx.fill();
+      });
+    }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+})();
 
 /* ---------- avvio ---------- */
 $("prev").onclick=function(){if(--state.m<0){state.m=11;state.y--}render()};
